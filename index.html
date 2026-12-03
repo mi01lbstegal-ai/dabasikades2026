@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DaBa Sikades2026 - Database Pemilih Tambahan (DPTb) Pilkades</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        // Konfigurasi tema Tailwind CSS dan palet warna utama aplikasi
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Pengaturan khusus tampilan cetak tanda bukti pendaftaran */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm 14mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #receipt-modal {
+                position: static !important;
+                display: block !important;
+                background: transparent !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #print-area {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .print-table th, .print-table td {
+                border: 1px solid #000 !important;
+                padding: 5px 8px !important;
+            }
+        }
+
+        /* Scrollbar halus untuk daftar gulir petugas */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== NOTIFIKASI TOAST ==================== -->
+    <div id="toast-container" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== HALAMAN 1: PORTAL MASUK TERPADU ==================== -->
+    <section id="landing-portal" class="no-print min-h-screen flex flex-col justify-between bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 text-white p-4 sm:p-6">
+        <div class="max-w-xl w-full mx-auto my-auto space-y-5 py-4">
+
+            <!-- Judul Aplikasi & Status Koneksi -->
+            <div class="text-center space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold tracking-wider uppercase">
+                    <i class="fa-solid fa-box-archive"></i>
+                    <span>Pilkades Desa Lebaksiu Lor • Kec. Lebaksiu</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                    DaBa <span class="text-amber-400">Sikades2026</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-emerald-100/90 max-w-md mx-auto leading-relaxed">
+                    Sistem Pendataan Daftar Pemilih Tambahan (DPTb) Terpusat. Masuk sesuai peran untuk mulai bekerja.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <span id="portal-sync-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-emerald-100">
+                        <span id="portal-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="portal-sync-text">Database: Mode Lokal / Siap Sinkron</span>
+                    </span>
+                    <button type="button" onclick="syncOfficersFromSheet(true)" class="px-3 py-1 rounded-full bg-emerald-600/80 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Sinkron Sheet Petugas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Satu Kartu Login dengan 2 Tab Peran -->
+            <div class="bg-white text-slate-800 rounded-2xl shadow-2xl border border-emerald-200/40 overflow-hidden">
+                <!-- Tab Peran: Petugas TPS vs Admin Utama -->
+                <div class="grid grid-cols-2 bg-slate-100 p-1.5 gap-1.5 border-b border-slate-200">
+                    <button type="button" id="role-tab-officer" onclick="switchLoginRoleTab('officer')" class="py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
+                        <i class="fa-solid fa-id-badge"></i>
+                        <span>Petugas TPS (Input)</span>
+                    </button>
+                    <button type="button" id="role-tab-admin" onclick="switchLoginRoleTab('admin')" class="py-2.5 px-3 rounded-xl bg-transparent hover:bg-white text-slate-600 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-crown text-amber-500"></i>
+                        <span>Admin Utama (Full)</span>
+                    </button>
+                </div>
+
+                <!-- Form Login Petugas TPS -->
+                <form id="login-officer-form" onsubmit="handleOfficerLogin(event)" class="p-5 sm:p-6 space-y-4">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-info text-emerald-700 mt-0.5"></i>
+                        <div>
+                            <strong>Akses Petugas TPS:</strong> Hanya dapat membuka <strong>Form Pendaftaran DPTb</strong>. Menu data pusat, rekap, cetak, dan pengaturan disembunyikan.
+                        </div>
+                    </div>
+
+                    <!-- Dropdown Pilihan Nama Petugas -->
+                    <div>
+                        <label for="login-officer-select" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Pilih Nama Petugas Pantarlih <span class="text-red-500">*</span>
+                        </label>
+                        <select id="login-officer-select" onchange="onOfficerDropdownChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-bold text-slate-800">
+                            <!-- Diisi oleh JS -->
+                        </select>
+                    </div>
+
+                    <!-- Daftar Gulir (Scroll ke Bawah) Nama Petugas dari Sheet -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Daftar Gulir Petugas (Sheet: Petugas_Pantarlih)</span>
+                            <span class="text-[11px] text-emerald-700 font-semibold">Scroll ke bawah &darr;</span>
+                        </div>
+                        <div id="officer-scroll-list" class="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-200">
+                            <!-- Diisi oleh JS -->
+                        </div>
+                    </div>
+
+                    <!-- Password Standar Petugas -->
+                    <div>
+                        <label for="login-officer-password" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Password Standar Petugas <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="password" id="login-officer-password" required placeholder="Masukkan password standar (default: tps2026)" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono">
+                            <button type="button" onclick="togglePasswordVisibility('login-officer-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer" title="Lihat/Sembunyikan Password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <p id="login-officer-error" class="hidden text-xs font-semibold text-red-600 mt-1.5">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i>Password standar petugas salah! (Default: <span class="font-mono">tps2026</span>)
+                        </p>
+                    </div>
+
+                    <!-- Satu Tombol Masuk -->
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk ke Halaman Pengisian</span>
+                    </button>
+                </form>
+
+                <!-- Form Login Admin Utama -->
+                <form id="login-admin-form" onsubmit="handleAdminLogin(event)" class="hidden p-5 sm:p-6 space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 flex items-start gap-2.5">
+                        <i class="fa-solid fa-shield-halved text-amber-600 mt-0.5"></i>
+                        <div>
+                            <strong>Akses Penuh Admin Utama:</strong> Membuka Form DPTb, Rekap per TPS & per Petugas, Database Cloud, Cetak Bukti Checklist, Export CSV, serta Pengaturan 8 Petugas.
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="login-admin-pin" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            PIN Admin Utama <span class="text-red-500">*</span>
+                        </label>
+                        <input type="password" id="login-admin-pin" inputmode="numeric" maxlength="8" required placeholder="Masukkan PIN Admin (default: 2026)" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-center text-lg font-mono font-extrabold tracking-[0.4em] text-slate-900">
+                        <p id="login-admin-error" class="hidden text-xs font-semibold text-red-600 text-center mt-1.5">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i>PIN Admin Utama salah! (Default: <span class="font-mono">2026</span>)
+                        </p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <span>Masuk Sebagai Admin Utama</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <footer class="text-center text-[11px] text-emerald-200/75 pt-2">
+            DaBa Sikades2026 • Panitia Pemilihan Kepala Desa Lebaksiu Lor
+        </footer>
+    </section>
+
+    <!-- ==================== WRAPPER RUANG KERJA APLIKASI ==================== -->
+    <div id="app-workspace" class="hidden flex-1 flex flex-col">
+
+        <!-- HEADER UTAMA -->
+        <header class="no-print bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-800 text-white shadow-lg sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-box-archive text-xl text-amber-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="role-badge-header" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-300 text-emerald-950">PETUGAS TPS</span>
+                            <span id="connection-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-900/70 text-slate-200 border border-white/15 flex items-center gap-1.5">
+                                <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                <span id="connection-text">Mode Lokal</span>
+                            </span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">DaBa Sikades2026</h1>
+                        <p class="text-xs text-emerald-100 font-medium">Pengguna Aktif: <strong id="active-user-label" class="text-amber-300">-</strong></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end sm:self-center">
+                    <button type="button" id="btn-header-settings" onclick="openSettingsModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-md cursor-pointer">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Pengaturan & Petugas</span>
+                    </button>
+                    <button type="button" onclick="logoutToPortal()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Ganti Akun</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab (Tab Data Pusat & Cetak hanya tampil untuk Admin Utama) -->
+            <div class="bg-emerald-950/60 border-t border-white/10">
+                <div class="max-w-6xl mx-auto px-4 flex gap-1 sm:gap-2">
+                    <button type="button" id="tab-btn-form" onclick="switchTab('form')" class="flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-amber-400 text-white flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Form Pendaftaran DPTb</span>
+                    </button>
+                    <button type="button" id="tab-btn-data" onclick="switchTab('data')" class="hidden flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-emerald-200 hover:text-white flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-chart-pie text-amber-300"></i>
+                        <span>Data Pusat, Rekap & Cetak</span>
+                        <span id="data-count-badge" class="ml-0.5 px-2 py-0.5 text-xs rounded-full bg-emerald-700 text-white font-bold">0</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- BANNER LINK & TAHAPAN KONFIGURASI (KHUSUS ADMIN UTAMA) -->
+        <div id="admin-stage-banner" class="no-print hidden bg-white border-b border-slate-200">
+            <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-slate-700">Alur Koneksi:</span>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold">1. Form & Lokal</span>
+                    <span class="text-slate-300">&rarr;</span>
+                    <span id="stage-pill-2" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">2. Hubungkan Google Drive</span>
+                    <span class="text-slate-300">&rarr;</span>
+                    <span id="stage-pill-3" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold">3. Link Petugas (?api=)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyCurrentAppLink()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-link text-emerald-600"></i>
+                        <span id="banner-copy-label">Salin Link Aplikasi</span>
+                    </button>
+                    <button type="button" onclick="shareToWhatsApp()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-brands fa-whatsapp"></i>
+                        <span>Kirim WA</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KONTEN UTAMA -->
+        <main class="no-print flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+            <!-- ==================== TAB 1: FORM PENDAFTARAN DPTb ==================== -->
+            <section id="tab-content-form" class="space-y-6">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-mobile-screen-button text-emerald-700 text-lg mt-0.5"></i>
+                        <div class="text-xs sm:text-sm text-emerald-950">
+                            <p class="font-bold">Pendataan Lapangan DPTb Pilkades Desa Lebaksiu Lor</p>
+                            <p class="text-emerald-800 mt-0.5">Lengkapi kriteria, identitas (termasuk tempat & tanggal lahir), foto dokumen lewat kamera HP, lalu kirim ke database pusat.</p>
+                        </div>
+                    </div>
+                    <div class="shrink-0 flex items-center gap-2">
+                        <label for="petugas-name" class="text-xs font-semibold text-emerald-900 whitespace-nowrap">Petugas:</label>
+                        <input type="text" id="petugas-name" readonly class="text-xs px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-100/80 text-emerald-950 font-bold w-44">
+                    </div>
+                </div>
+
+                <form id="dptb-form" onsubmit="handleFormSubmit(event)" class="space-y-6" novalidate>
+                    <!-- BAGIAN A: KRITERIA PEMILIH TAMBAHAN -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">A</span>
+                                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Kriteria Pemilih Tambahan <span class="text-red-500">*</span></h2>
+                            </div>
+                            <span class="text-xs text-slate-500 font-medium">Pilih minimal 1 kriteria</span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <label class="relative flex items-start gap-3.5 p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-400 cursor-pointer transition select-none has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/60">
+                                <input type="checkbox" id="kriteria-dps" name="kriteria" value="Belum terdata di DPS" class="mt-1 w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                                <div>
+                                    <span class="block font-bold text-sm text-slate-800">1. Belum Terdata di DPS</span>
+                                    <span class="block text-xs text-slate-500 mt-0.5">Warga berhak pilih Desa Lebaksiu Lor yang namanya belum tercantum di Daftar Pemilih Sementara.</span>
+                                </div>
+                            </label>
+
+                            <label class="relative flex items-start gap-3.5 p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-400 cursor-pointer transition select-none has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/60">
+                                <input type="checkbox" id="kriteria-17" name="kriteria" value="Usia 17 Tahun" class="mt-1 w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                                <div>
+                                    <span class="block font-bold text-sm text-slate-800">2. Usia 17 Tahun</span>
+                                    <span class="block text-xs text-slate-500 mt-0.5">Genap berusia 17 tahun pada hari pemungutan suara Pilkades (3 Feb 2027) atau sudah/pernah menikah.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN B: IDENTITAS CALON PEMILIH -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">B</span>
+                            <h2 class="font-bold text-slate-800 text-sm sm:text-base">Identitas Calon Pemilih</h2>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label for="nama" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                    Nama Lengkap <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="nama" required placeholder="Contoh: SITI NURHALIZAH" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm uppercase font-medium" oninput="this.value = this.value.toUpperCase()">
+                            </div>
+
+                            <div>
+                                <label for="nik" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                    Nomor Induk Kependudukan (NIK) <span class="text-red-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="text" id="nik" inputmode="numeric" maxlength="16" required placeholder="16 digit angka (3328...)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono tracking-wider" oninput="handleNikInput(this)">
+                                    <span id="nik-counter" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">0/16</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                    Jenis Kelamin <span class="text-red-500">*</span>
+                                </label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800 font-semibold text-sm transition">
+                                        <input type="radio" name="jenis_kelamin" value="Laki-laki" class="text-emerald-600 focus:ring-emerald-500">
+                                        <i class="fa-solid fa-mars text-blue-500"></i>
+                                        <span>Laki-laki</span>
+                                    </label>
+                                    <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50 has-[:checked]:border-pink-600 has-[:checked]:bg-pink-50 has-[:checked]:text-pink-700 font-semibold text-sm transition">
+                                        <input type="radio" name="jenis_kelamin" value="Perempuan" class="text-pink-600 focus:ring-pink-500">
+                                        <i class="fa-solid fa-venus text-pink-500"></i>
+                                        <span>Perempuan</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="tempat_lahir" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                    Tempat Lahir <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="tempat_lahir" required placeholder="Contoh: TEGAL" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm uppercase font-medium" oninput="this.value = this.value.toUpperCase()">
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5 gap-2">
+                                    <label for="tanggal_lahir" class="block text-xs sm:text-sm font-bold text-slate-700">
+                                        Tanggal Lahir <span class="text-red-500">*</span>
+                                    </label>
+                                    <span id="age-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+                                </div>
+                                <input type="date" id="tanggal_lahir" required onchange="calculateAgeAndCheckCriteria()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium bg-white">
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <label for="alamat_jalan" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                    Alamat / Dukuh / Jalan (Desa Lebaksiu Lor)
+                                </label>
+                                <input type="text" id="alamat_jalan" placeholder="Contoh: Dukuh Krajan / Jl. Raya Lebaksiu Lor" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                            </div>
+
+                            <!-- RT, RW & Alokasi TPS -->
+                            <div class="md:col-span-2 grid grid-cols-3 gap-3">
+                                <div>
+                                    <label for="rt" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                        RT <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text" id="rt" inputmode="numeric" maxlength="3" required placeholder="001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm text-center font-bold" onblur="padZero(this)">
+                                </div>
+                                <div>
+                                    <label for="rw" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                        RW <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="rw" required onchange="autoMapTPS()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-bold bg-white">
+                                        <option value="">Pilih RW</option>
+                                        <option value="001">RW 001</option>
+                                        <option value="002">RW 002</option>
+                                        <option value="003">RW 003</option>
+                                        <option value="004">RW 004</option>
+                                        <option value="005">RW 005</option>
+                                        <option value="006">RW 006</option>
+                                        <option value="007">RW 007</option>
+                                        <option value="008">RW 008</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="tps" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+                                        Alokasi TPS <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="tps" required class="w-full px-3 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm text-center font-extrabold">
+                                        <option value="TPS 01">TPS 01</option>
+                                        <option value="TPS 02">TPS 02</option>
+                                        <option value="TPS 03">TPS 03</option>
+                                        <option value="TPS 04">TPS 04</option>
+                                        <option value="TPS 05">TPS 05</option>
+                                        <option value="TPS 06">TPS 06</option>
+                                        <option value="TPS 07">TPS 07</option>
+                                        <option value="TPS 08">TPS 08</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN C: BUKTI DOKUMEN (UPLOAD / KAMERA) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">C</span>
+                                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Bukti Dokumen Pendukung</h2>
+                            </div>
+                            <span class="text-xs text-slate-500">Centang & ambil foto dokumen via kamera HP</span>
+                        </div>
+
+                        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Surat Pindah -->
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                            <input type="checkbox" id="chk-surat_pindah" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                            <span class="font-bold text-sm text-slate-800">1. Surat Pindah</span>
+                                        </label>
+                                        <span id="badge-surat_pindah" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Belum ada</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1 pl-7">SKPWNI / Surat Keterangan Pindah Datang.</p>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div id="preview-wrap-surat_pindah" class="hidden relative rounded-lg overflow-hidden border border-slate-300 bg-slate-900 aspect-video">
+                                        <img id="preview-img-surat_pindah" src="" alt="Preview Surat Pindah" class="w-full h-full object-contain">
+                                        <button type="button" onclick="removeImage('surat_pindah')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-camera"></i><span>Kamera</span>
+                                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'surat_pindah')">
+                                        </label>
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-image"></i><span>Galeri</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'surat_pindah')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- KTP -->
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                            <input type="checkbox" id="chk-ktp" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                            <span class="font-bold text-sm text-slate-800">2. KTP Elektronik</span>
+                                        </label>
+                                        <span id="badge-ktp" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Belum ada</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1 pl-7">KTP asli atau Identitas Kependudukan Digital (IKD).</p>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div id="preview-wrap-ktp" class="hidden relative rounded-lg overflow-hidden border border-slate-300 bg-slate-900 aspect-video">
+                                        <img id="preview-img-ktp" src="" alt="Preview KTP" class="w-full h-full object-contain">
+                                        <button type="button" onclick="removeImage('ktp')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-camera"></i><span>Kamera</span>
+                                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'ktp')">
+                                        </label>
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-image"></i><span>Galeri</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'ktp')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- KK -->
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                            <input type="checkbox" id="chk-kk" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                            <span class="font-bold text-sm text-slate-800">3. Kartu Keluarga (KK)</span>
+                                        </label>
+                                        <span id="badge-kk" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Belum ada</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1 pl-7">Kartu Keluarga terbaru yang mencantumkan nama calon pemilih.</p>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div id="preview-wrap-kk" class="hidden relative rounded-lg overflow-hidden border border-slate-300 bg-slate-900 aspect-video">
+                                        <img id="preview-img-kk" src="" alt="Preview KK" class="w-full h-full object-contain">
+                                        <button type="button" onclick="removeImage('kk')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-camera"></i><span>Kamera</span>
+                                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'kk')">
+                                        </label>
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-image"></i><span>Galeri</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'kk')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Akte Kelahiran -->
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                            <input type="checkbox" id="chk-akte" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                            <span class="font-bold text-sm text-slate-800">4. Akte Kelahiran</span>
+                                        </label>
+                                        <span id="badge-akte" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Belum ada</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1 pl-7">Akte Kelahiran / dokumen pendukung usia 17 tahun.</p>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div id="preview-wrap-akte" class="hidden relative rounded-lg overflow-hidden border border-slate-300 bg-slate-900 aspect-video">
+                                        <img id="preview-img-akte" src="" alt="Preview Akte" class="w-full h-full object-contain">
+                                        <button type="button" onclick="removeImage('akte')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-camera"></i><span>Kamera</span>
+                                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'akte')">
+                                        </label>
+                                        <label class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-image"></i><span>Galeri</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'akte')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN D: FOTO CALON PEMILIH MEMEGANG IDENTITAS -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">D</span>
+                                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Foto Calon Pemilih Memegang Kartu Identitas / Keterangan</h2>
+                            </div>
+                            <span id="badge-foto_pemilih" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Verifikasi lapangan</span>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex flex-col md:flex-row gap-5 items-center">
+                                <div class="w-full md:w-72 shrink-0">
+                                    <div id="preview-wrap-foto_pemilih" class="relative rounded-xl overflow-hidden border-2 border-dashed border-slate-300 bg-slate-100 aspect-[4/3] flex flex-col items-center justify-center text-slate-400">
+                                        <div id="placeholder-foto_pemilih" class="text-center p-4">
+                                            <i class="fa-solid fa-id-card-clip text-4xl mb-2 text-slate-300"></i>
+                                            <p class="text-xs font-semibold text-slate-500">Belum ada foto calon pemilih</p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Pegang KTP / KK / Surat Keterangan</p>
+                                        </div>
+                                        <img id="preview-img-foto_pemilih" src="" alt="Foto Calon Pemilih" class="hidden w-full h-full object-cover">
+                                        <button type="button" id="btn-del-foto_pemilih" onclick="removeImage('foto_pemilih')" class="hidden absolute top-2 right-2 w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="flex-1 space-y-3 w-full">
+                                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                        <input type="checkbox" id="chk-foto_pemilih" class="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                        <span class="font-bold text-sm sm:text-base text-slate-800">Centang Kelengkapan Foto Calon Pemilih + Kartu Identitas</span>
+                                    </label>
+                                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                        Foto calon pemilih memegang <strong>KTP / KK / Akte / Surat Keterangan</strong> dengan wajah dan identitas terlihat jelas.
+                                    </p>
+                                    <div class="flex flex-wrap gap-2.5 pt-1">
+                                        <label class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer transition shadow">
+                                            <i class="fa-solid fa-camera"></i>
+                                            <span>Ambil Foto (Kamera)</span>
+                                            <input type="file" accept="image/*" capture="user" class="hidden" onchange="handleImageUpload(event, 'foto_pemilih')">
+                                        </label>
+                                        <label class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold cursor-pointer transition">
+                                            <i class="fa-solid fa-folder-open"></i>
+                                            <span>Pilih File Foto</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'foto_pemilih')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOMBOL AKSI FORM -->
+                    <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-1 pb-6">
+                        <button type="button" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset Form</span>
+                        </button>
+                        <button type="submit" id="btn-submit" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+                            <span id="btn-submit-label">Kirim Data ke Database Pusat</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ==================== TAB 2: DATA PUSAT, REKAP PER TPS & PETUGAS, DAN CETAK ==================== -->
+            <section id="tab-content-data" class="hidden space-y-6">
+
+                <!-- Statistik Utama -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total DPTb Terdata</p>
+                        <p id="stat-total" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Belum Terdata DPS</p>
+                        <p id="stat-dps" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Pemilih Usia 17 Thn</p>
+                        <p id="stat-17" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Tersinkron Cloud</p>
+                        <p id="stat-synced" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- ==================== REKAP JUMLAH PEMILIH TAMBAHAN PER TPS ==================== -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-700 text-white font-bold text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-place-of-worship"></i>
+                            </span>
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Rekap Jumlah Pemilih Tambahan per TPS</h2>
+                                <p class="text-[11px] text-slate-500">Klik kartu TPS untuk memfilter daftar pemilih di bagian bawah</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="exportRecapPerTPS()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span>CSV per TPS</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="recap-tps-grid" class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <!-- Diisi secara dinamis oleh JS -->
+                    </div>
+                </div>
+
+                <!-- ==================== REKAP JUMLAH PEMILIH TAMBAHAN PER PETUGAS PANTARLIH ==================== -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-700 text-white font-bold text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-user-check"></i>
+                            </span>
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Rekap Jumlah Pemilih Tambahan per Petugas Pantarlih</h2>
+                                <p class="text-[11px] text-slate-500">Capaian pendataan 8 petugas Pantarlih (klik baris untuk memfilter data)</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="exportRecapPerOfficer()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span>CSV per Petugas</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 text-xs uppercase">
+                                    <th class="py-3 px-4 w-12 text-center">No</th>
+                                    <th class="py-3 px-4">Nama Petugas Pantarlih</th>
+                                    <th class="py-3 px-4">Wilayah / TPS</th>
+                                    <th class="py-3 px-4 text-center">Jumlah DPTb</th>
+                                    <th class="py-3 px-4 text-center">DPS / 17 Thn</th>
+                                    <th class="py-3 px-4 text-center">Tersinkron</th>
+                                    <th class="py-3 px-4 w-36">Porsi Capaian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recap-officer-tbody" class="divide-y divide-slate-100">
+                                <!-- Diisi secara dinamis oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Toolbar Pencarian, Filter & Export -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row gap-2 flex-1">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Cari Nama, NIK, No. Reg, Tempat Lahir..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                        <select id="filter-tps" onchange="renderTable()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700">
+                            <option value="">Semua TPS</option>
+                            <option value="TPS 01">TPS 01</option>
+                            <option value="TPS 02">TPS 02</option>
+                            <option value="TPS 03">TPS 03</option>
+                            <option value="TPS 04">TPS 04</option>
+                            <option value="TPS 05">TPS 05</option>
+                            <option value="TPS 06">TPS 06</option>
+                            <option value="TPS 07">TPS 07</option>
+                            <option value="TPS 08">TPS 08</option>
+                        </select>
+                        <select id="filter-petugas" onchange="renderTable()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700">
+                            <option value="">Semua Petugas</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-pull-cloud" onclick="pullFromCloudDatabase()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-down"></i>
+                            <span>Tarik Data Cloud</span>
+                        </button>
+                        <button type="button" onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Export Semua CSV</span>
+                        </button>
+                        <button type="button" onclick="loadSampleData()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="Muat data contoh rekap">
+                            <i class="fa-solid fa-flask"></i>
+                            <span>Data Contoh</span>
+                        </button>
+                        <button type="button" onclick="confirmClearAll()" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Hapus data lokal">
+                            <i class="fa-solid fa-trash"></i>
+                            <span>Kosongkan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Kartu Pemilih Terdaftar -->
+                <div id="voters-list-container" class="space-y-3"></div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODAL CETAK BUKTI PENDAFTARAN ==================== -->
+    <div id="receipt-modal" class="fixed inset-0 z-40 hidden bg-slate-900/75 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-3xl mx-auto my-2">
+            <div class="no-print bg-slate-800 text-white px-4 py-3 rounded-t-2xl flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-print text-amber-400"></i>
+                    <span class="font-bold text-sm">Pratinjau Tanda Bukti Pendaftaran DPTb</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="flex items-center gap-1.5 text-xs bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-print-photos" checked onchange="togglePrintPhotos()" class="rounded text-emerald-500">
+                        <span>Sertakan Lampiran Foto</span>
+                    </label>
+                    <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak / Simpan PDF</span>
+                    </button>
+                    <button type="button" onclick="closeReceiptModal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+
+            <div id="print-area" class="bg-white text-black p-6 sm:p-8 rounded-b-2xl shadow-2xl border border-slate-200">
+                <div class="border-b-4 border-double border-black pb-3 mb-4 text-center">
+                    <p class="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-700">Sistem Informasi DaBa Sikades2026</p>
+                    <p class="text-xs sm:text-sm font-bold uppercase tracking-wide">Panitia Pemilihan Kepala Desa (Pilkades)</p>
+                    <h2 class="text-base sm:text-xl font-extrabold uppercase tracking-wider">Panitia Pendaftaran Pemilih (Pantarlih)</h2>
+                    <h3 class="text-sm sm:text-base font-bold uppercase">Desa Lebaksiu Lor - Kecamatan Lebaksiu</h3>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Sekretariat: Balai Desa Lebaksiu Lor, Kec. Lebaksiu, Kab. Tegal</p>
+                </div>
+
+                <div class="text-center mb-4">
+                    <h4 class="text-sm sm:text-base font-extrabold underline uppercase">Tanda Bukti Pendaftaran Daftar Pemilih Tambahan (DPTb)</h4>
+                    <p class="text-xs font-mono mt-1">No. Registrasi: <strong id="rcp-reg-no">DPTb-2026-0001</strong> | Waktu: <span id="rcp-timestamp">-</span></p>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-xs font-bold uppercase bg-slate-100 px-2.5 py-1 border border-black border-b-0">I. Identitas Calon Pemilih</p>
+                    <table class="w-full text-xs sm:text-sm border-collapse print-table border border-black">
+                        <tbody>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold w-1/3">Nama Lengkap</td>
+                                <td class="border border-black px-3 py-1.5 font-bold uppercase" id="rcp-nama">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold">NIK</td>
+                                <td class="border border-black px-3 py-1.5 font-mono font-bold" id="rcp-nik">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold">Tempat, Tanggal Lahir</td>
+                                <td class="border border-black px-3 py-1.5 uppercase" id="rcp-ttl">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold">Jenis Kelamin</td>
+                                <td class="border border-black px-3 py-1.5" id="rcp-jk">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold">Alamat Domisili</td>
+                                <td class="border border-black px-3 py-1.5" id="rcp-alamat">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 font-semibold">RT / RW / Alokasi TPS</td>
+                                <td class="border border-black px-3 py-1.5 font-bold" id="rcp-rtrw">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-xs font-bold uppercase bg-slate-100 px-2.5 py-1 border border-black border-b-0">II. Checklist Kriteria Pemilih Tambahan</p>
+                    <table class="w-full text-xs sm:text-sm border-collapse print-table border border-black">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="border border-black px-3 py-1.5 text-center w-12">No</th>
+                                <th class="border border-black px-3 py-1.5 text-left">Kriteria Pemilih</th>
+                                <th class="border border-black px-3 py-1.5 text-center w-24">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">1</td>
+                                <td class="border border-black px-3 py-1.5">Belum terdata di Daftar Pemilih Sementara (DPS)</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-extrabold text-base" id="rcp-chk-dps">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">2</td>
+                                <td class="border border-black px-3 py-1.5">Usia 17 Tahun pada Hari Pemungutan Suara</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-extrabold text-base" id="rcp-chk-17">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-xs font-bold uppercase bg-slate-100 px-2.5 py-1 border border-black border-b-0">III. Checklist Kelengkapan Bukti Dokumen & Verifikasi</p>
+                    <table class="w-full text-xs sm:text-sm border-collapse print-table border border-black">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="border border-black px-3 py-1.5 text-center w-12">No</th>
+                                <th class="border border-black px-3 py-1.5 text-left">Jenis Bukti Dokumen</th>
+                                <th class="border border-black px-3 py-1.5 text-center w-24">Checklist</th>
+                                <th class="border border-black px-3 py-1.5 text-left w-44">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">1</td>
+                                <td class="border border-black px-3 py-1.5">Surat Pindah (SKPWNI)</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-mono font-bold" id="rcp-doc-surat_pindah">[   ]</td>
+                                <td class="border border-black px-3 py-1.5 text-xs" id="rcp-ket-surat_pindah">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">2</td>
+                                <td class="border border-black px-3 py-1.5">Kartu Tanda Penduduk (KTP-el)</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-mono font-bold" id="rcp-doc-ktp">[   ]</td>
+                                <td class="border border-black px-3 py-1.5 text-xs" id="rcp-ket-ktp">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">3</td>
+                                <td class="border border-black px-3 py-1.5">Kartu Keluarga (KK)</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-mono font-bold" id="rcp-doc-kk">[   ]</td>
+                                <td class="border border-black px-3 py-1.5 text-xs" id="rcp-ket-kk">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">4</td>
+                                <td class="border border-black px-3 py-1.5">Akte Kelahiran / Ijazah</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-mono font-bold" id="rcp-doc-akte">[   ]</td>
+                                <td class="border border-black px-3 py-1.5 text-xs" id="rcp-ket-akte">-</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-black px-3 py-1.5 text-center">5</td>
+                                <td class="border border-black px-3 py-1.5">Foto Calon Pemilih Memegang Kartu Identitas / Keterangan</td>
+                                <td class="border border-black px-3 py-1.5 text-center font-mono font-bold" id="rcp-doc-foto_pemilih">[   ]</td>
+                                <td class="border border-black px-3 py-1.5 text-xs" id="rcp-ket-foto_pemilih">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="rcp-photos-section" class="mb-5">
+                    <p class="text-xs font-bold uppercase bg-slate-100 px-2.5 py-1 border border-black border-b-0">IV. Lampiran Dokumentasi Foto</p>
+                    <div id="rcp-photos-grid" class="border border-black p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 text-center text-xs sm:text-sm pt-2">
+                    <div>
+                        <p class="mb-14">Calon Pemilih Tambahan,</p>
+                        <p class="font-bold uppercase underline" id="rcp-ttd-pemilih">( ............................ )</p>
+                    </div>
+                    <div>
+                        <p>Lebaksiu Lor, <span id="rcp-tanggal-ttd">-</span></p>
+                        <p class="mb-14">Petugas Pantarlih,</p>
+                        <p class="font-bold uppercase underline" id="rcp-ttd-petugas">( ............................ )</p>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-2 border-t border-dashed border-slate-400 flex items-center justify-between text-[10px] text-slate-600">
+                    <span>Dicetak melalui Sistem DaBa Sikades2026</span>
+                    <span id="rcp-sync-note">Status: Tersimpan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PENGATURAN, KONFIGURASI BERTAHAP & 8 PETUGAS ==================== -->
+    <div id="settings-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4">
+            <div class="bg-emerald-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-diagram-project text-amber-300 text-lg"></i>
+                    <div>
+                        <h3 class="font-bold text-base">DaBa Sikades2026 — Konfigurasi Bertahap & Manajemen Petugas</h3>
+                        <p class="text-[11px] text-emerald-200">Hubungkan ke Google Drive, bagikan link petugas, & kelola daftar 8 petugas</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="text-emerald-200 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-5 text-sm">
+                <!-- Tahap 1: Link Akses Langsung -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
+                    <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-emerald-700 text-white">Tahap 1 • Link Akses Aplikasi</span>
+                    <div class="bg-white p-2.5 rounded-xl border border-emerald-300 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input type="text" id="raw-app-link-input" readonly class="flex-1 text-xs font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                        <button type="button" onclick="copyTextFromInput('raw-app-link-input', 'Link aplikasi berhasil disalin!')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-regular fa-copy"></i><span>Salin Link</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tahap 2: Hubungkan Google Apps Script -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+                    <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-blue-700 text-white">Tahap 2 • URL Web App Google Drive & Spreadsheet</span>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs font-mono">
+                        <button type="button" onclick="saveGasUrl()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition cursor-pointer shrink-0">
+                            Simpan & Hubungkan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tahap 3: Link Terpusat untuk Seluruh HP Petugas -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-2">
+                    <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-indigo-700 text-white">Tahap 3 • Link Terpusat HP Petugas (?api=...)</span>
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input type="text" id="configured-app-link-input" readonly placeholder="Simpan URL Tahap 2 terlebih dahulu..." class="flex-1 text-xs font-mono text-indigo-950 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                        <div class="flex gap-2">
+                            <button type="button" id="btn-copy-stage3" onclick="copyTextFromInput('configured-app-link-input', 'Link terpusat petugas disalin!')" class="px-3.5 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-regular fa-copy"></i><span>Salin</span>
+                            </button>
+                            <button type="button" id="btn-wa-stage3" onclick="shareUrlToWA(document.getElementById('configured-app-link-input').value, true)" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-brands fa-whatsapp"></i><span>WA</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Keamanan PIN Admin -->
+                <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950">PIN Admin Utama</span>
+                        <span class="text-xs text-amber-900">Default: <code class="font-mono font-bold">2026</code></span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="password" id="admin-pin-setting-input" inputmode="numeric" maxlength="8" placeholder="PIN Admin baru (4-8 digit)" class="flex-1 px-3.5 py-2 rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs font-mono tracking-widest">
+                        <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0">
+                            Simpan PIN Admin
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kelola 8 Petugas Pantarlih & Password Standar -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-emerald-700 text-white">
+                            Daftar 8 Petugas Pantarlih (Sheet: Petugas_Pantarlih)
+                        </span>
+                        <button type="button" onclick="syncOfficersFromSheet(true)" class="px-3 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-down"></i><span>Tarik dari Sheet</span>
+                        </button>
+                    </div>
+                    <div id="admin-officers-editor" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    <div class="flex justify-end">
+                        <button type="button" id="btn-save-officers" onclick="saveOfficersConfig()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk"></i><span>Simpan & Kirim ke Sheet</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kode Google Apps Script -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-bold text-xs text-slate-700">Kode Google Apps Script (Code.gs):</span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-regular fa-copy"></i><span>Salin Kode Code.gs</span>
+                        </button>
+                    </div>
+                    <textarea id="gas-code-box" readonly rows="8" class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed focus:outline-none">function getOrCreateOfficersSheet(ss) {
+  var sheetName = "Petugas_Pantarlih";
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(["No", "Nama Petugas", "Wilayah Tugas / TPS", "Password Standar", "Status"]);
+    sheet.getRange(1, 1, 1, 5).setFontWeight("bold").setBackground("#065f46").setFontColor("#ffffff");
+    var defaults = [
+      [1, "Petugas Pantarlih 1", "TPS 01 / RW 001", "tps2026", "Aktif"],
+      [2, "Petugas Pantarlih 2", "TPS 02 / RW 002", "tps2026", "Aktif"],
+      [3, "Petugas Pantarlih 3", "TPS 03 / RW 003", "tps2026", "Aktif"],
+      [4, "Petugas Pantarlih 4", "TPS 04 / RW 004", "tps2026", "Aktif"],
+      [5, "Petugas Pantarlih 5", "TPS 05 / RW 005", "tps2026", "Aktif"],
+      [6, "Petugas Pantarlih 6", "TPS 06 / RW 006", "tps2026", "Aktif"],
+      [7, "Petugas Pantarlih 7", "TPS 07 / RW 007", "tps2026", "Aktif"],
+      [8, "Petugas Pantarlih 8", "TPS 08 / RW 008", "tps2026", "Aktif"]
+    ];
+    sheet.getRange(2, 1, defaults.length, 5).setValues(defaults);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    getOrCreateOfficersSheet(ss);
+
+    if (data.action === "save_officers" && Array.isArray(data.officers)) {
+      var offSheet = getOrCreateOfficersSheet(ss);
+      if (offSheet.getLastRow() > 1) {
+        offSheet.getRange(2, 1, offSheet.getLastRow() - 1, 5).clearContent();
+      }
+      var rows = data.officers.map(function(o, idx) {
+        return [idx + 1, o.name || ("Petugas Pantarlih " + (idx + 1)), o.area || "-", o.password || "tps2026", "Aktif"];
+      });
+      if (rows.length > 0) {
+        offSheet.getRange(2, 1, rows.length, 5).setValues(rows);
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var sheetName = "DaBa_Sikades2026_DPTb";
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      var headers = [
+        "No Registrasi", "Waktu Daftar", "Kriteria Pemilih", "Nama Lengkap",
+        "NIK", "Tempat Lahir", "Tanggal Lahir", "Jenis Kelamin", "Alamat", "RT", "RW", "TPS",
+        "Status Surat Pindah", "Link Surat Pindah",
+        "Status KTP", "Link KTP",
+        "Status KK", "Link KK",
+        "Status Akte", "Link Akte",
+        "Status Foto Pemilih", "Link Foto Pemilih",
+        "Petugas Pantarlih"
+      ];
+      sheet.appendRow(headers);
+      sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#065f46").setFontColor("#ffffff");
+      sheet.setFrozenRows(1);
+    }
+
+    var mainFolderName = "DaBa_Sikades2026_Database";
+    var mainFolders = DriveApp.getFoldersByName(mainFolderName);
+    var mainFolder = mainFolders.hasNext() ? mainFolders.next() : DriveApp.createFolder(mainFolderName);
+    var voterFolder = mainFolder.createFolder(data.regNo + "_" + data.nama + "_" + data.nik);
+
+    function saveBase64ToDrive(base64Data, fileName) {
+      if (!base64Data || base64Data.indexOf("base64,") === -1) return "-";
+      var parts = base64Data.split("base64,");
+      var contentType = parts[0].split(":")[1].split(";")[0];
+      var decoded = Utilities.base64Decode(parts[1]);
+      var blob = Utilities.newBlob(decoded, contentType, fileName);
+      var file = voterFolder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return file.getUrl();
+    }
+
+    var prefix = data.nik;
+    sheet.appendRow([
+      data.regNo,
+      data.timestamp,
+      data.kriteria.join(", "),
+      data.nama,
+      "'" + data.nik,
+      data.tempatLahir || "-",
+      "'" + (data.tanggalLahir || "-"),
+      data.jenisKelamin,
+      data.alamatJalan,
+      "'" + data.rt,
+      "'" + data.rw,
+      data.tps,
+      data.docs.surat_pindah ? "Ada" : "Tidak",
+      saveBase64ToDrive(data.images.surat_pindah, prefix + "_1_SuratPindah.jpg"),
+      data.docs.ktp ? "Ada" : "Tidak",
+      saveBase64ToDrive(data.images.ktp, prefix + "_2_KTP.jpg"),
+      data.docs.kk ? "Ada" : "Tidak",
+      saveBase64ToDrive(data.images.kk, prefix + "_3_KK.jpg"),
+      data.docs.akte ? "Ada" : "Tidak",
+      saveBase64ToDrive(data.images.akte, prefix + "_4_AkteKelahiran.jpg"),
+      data.docs.foto_pemilih ? "Ada" : "Tidak",
+      saveBase64ToDrive(data.images.foto_pemilih, prefix + "_5_FotoPemilih.jpg"),
+      data.petugas || "-"
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", regNo: data.regNo })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var offSheet = getOrCreateOfficersSheet(ss);
+    var offValues = offSheet.getDataRange().getValues();
+    var officers = [];
+    for (var j = 1; j < offValues.length; j++) {
+      if (offValues[j][1]) {
+        officers.push({
+          id: "off_" + j,
+          name: String(offValues[j][1]).trim(),
+          area: String(offValues[j][2] || "").trim(),
+          password: String(offValues[j][3] || "tps2026").trim()
+        });
+      }
+      if (officers.length >= 8) break;
+    }
+
+    var sheet = ss.getSheetByName("DaBa_Sikades2026_DPTb");
+    var records = [];
+    if (sheet) {
+      var values = sheet.getDataRange().getValues();
+      for (var i = 1; i < values.length; i++) {
+        var row = values[i];
+        if (!row[4]) continue;
+        records.push({
+          regNo: String(row[0]),
+          timestamp: String(row[1]),
+          kriteriaStr: String(row[2]),
+          nama: String(row[3]),
+          nik: String(row[4]).replace(/^'/, ""),
+          tempatLahir: String(row[5]),
+          tanggalLahir: String(row[6]).replace(/^'/, ""),
+          jenisKelamin: String(row[7]),
+          alamatJalan: String(row[8]),
+          rt: String(row[9]).replace(/^'/, ""),
+          rw: String(row[10]).replace(/^'/, ""),
+          tps: String(row[11]),
+          docs: {
+            surat_pindah: row[12] === "Ada",
+            ktp: row[14] === "Ada",
+            kk: row[16] === "Ada",
+            akte: row[18] === "Ada",
+            foto_pemilih: row[20] === "Ada"
+          },
+          driveLinks: {
+            surat_pindah: String(row[13]),
+            ktp: String(row[15]),
+            kk: String(row[17]),
+            akte: String(row[19]),
+            foto_pemilih: String(row[21])
+          },
+          petugas: String(row[22])
+        });
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      officers: officers,
+      records: records
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI ==================== -->
+    <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 class="font-bold text-base text-slate-900" id="confirm-title">Konfirmasi</h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600" id="confirm-message">Apakah Anda yakin?</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100 cursor-pointer">Batal</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold cursor-pointer">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APLIKASI ==================== -->
+    <script>
+        const STORAGE_KEY_RECORDS = 'daba_sikades2026_records_v1';
+        const STORAGE_KEY_GAS_URL = 'daba_sikades2026_gas_url';
+        const STORAGE_KEY_ADMIN_PIN = 'daba_sikades2026_admin_pin';
+        const STORAGE_KEY_OFFICERS = 'daba_sikades2026_officers_v1';
+        const DEFAULT_ADMIN_PIN = '2026';
+        const DEFAULT_OFFICER_PASS = 'tps2026';
+        const DEFAULT_GAS_URL = '';
+
+        const TPS_LIST = ['TPS 01', 'TPS 02', 'TPS 03', 'TPS 04', 'TPS 05', 'TPS 06', 'TPS 07', 'TPS 08'];
+
+        // Daftar standar 8 Petugas Pantarlih Desa Lebaksiu Lor
+        const DEFAULT_OFFICERS = [
+            { id: 'off_1', name: 'Budi Santoso', area: 'TPS 01 / RW 001', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_2', name: 'Rina Marlina', area: 'TPS 02 / RW 002', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_3', name: 'Hendra Wijaya', area: 'TPS 03 / RW 003', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_4', name: 'Dewi Kusuma', area: 'TPS 04 / RW 004', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_5', name: 'Wahyu Hidayat', area: 'TPS 05 / RW 005', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_6', name: 'Nurul Aini', area: 'TPS 06 / RW 006', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_7', name: 'Teguh Prasetyo', area: 'TPS 07 / RW 007', password: DEFAULT_OFFICER_PASS },
+            { id: 'off_8', name: 'Fitri Handayani', area: 'TPS 08 / RW 008', password: DEFAULT_OFFICER_PASS }
+        ];
+
+        // Data contoh awal agar rekap per TPS dan per petugas langsung terlihat interaktif
+        const SAMPLE_RECORDS = [
+            {
+                id: 'smp_1', regNo: 'DPTb-2026-0001', timestamp: '02/12/2026 08:15',
+                kriteria: ['Belum terdata di DPS'], nama: 'SLAMET RIYADI', nik: '3328121504820001',
+                tempatLahir: 'TEGAL', tanggalLahir: '1982-04-15', jenisKelamin: 'Laki-laki',
+                alamatJalan: 'Dukuh Krajan', rt: '001', rw: '001', tps: 'TPS 01',
+                docs: { surat_pindah: true, ktp: true, kk: true, akte: false, foto_pemilih: true },
+                images: { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' },
+                petugas: 'Budi Santoso', synced: true
+            },
+            {
+                id: 'smp_2', regNo: 'DPTb-2026-0002', timestamp: '02/12/2026 09:05',
+                kriteria: ['Usia 17 Tahun'], nama: 'NABILAH PUTRI', nik: '3328125101100002',
+                tempatLahir: 'TEGAL', tanggalLahir: '2010-01-11', jenisKelamin: 'Perempuan',
+                alamatJalan: 'Jl. Raya Lebaksiu Lor', rt: '003', rw: '002', tps: 'TPS 02',
+                docs: { surat_pindah: false, ktp: false, kk: true, akte: true, foto_pemilih: true },
+                images: { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' },
+                petugas: 'Rina Marlina', synced: true
+            },
+            {
+                id: 'smp_3', regNo: 'DPTb-2026-0003', timestamp: '02/12/2026 10:20',
+                kriteria: ['Belum terdata di DPS', 'Usia 17 Tahun'], nama: 'FAJAR RAMADHAN', nik: '3328122001100003',
+                tempatLahir: 'SLAWI', tanggalLahir: '2010-01-20', jenisKelamin: 'Laki-laki',
+                alamatJalan: 'Dukuh Tengah', rt: '002', rw: '003', tps: 'TPS 03',
+                docs: { surat_pindah: false, ktp: true, kk: true, akte: true, foto_pemilih: true },
+                images: { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' },
+                petugas: 'Hendra Wijaya', synced: false
+            },
+            {
+                id: 'smp_4', regNo: 'DPTb-2026-0004', timestamp: '02/12/2026 11:10',
+                kriteria: ['Belum terdata di DPS'], nama: 'ROHMAH WATI', nik: '3328124809900004',
+                tempatLahir: 'TEGAL', tanggalLahir: '1990-09-08', jenisKelamin: 'Perempuan',
+                alamatJalan: 'Jl. Pesantren', rt: '004', rw: '004', tps: 'TPS 04',
+                docs: { surat_pindah: true, ktp: true, kk: false, akte: false, foto_pemilih: true },
+                images: { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' },
+                petugas: 'Dewi Kusuma', synced: true
+            }
+        ];
+
+        let currentImages = { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' };
+        let records = [];
+        let officersList = [];
+        let selectedOfficerIndex = 0;
+        let currentUserRole = null; // 'officer' | 'admin' | null
+        let currentOfficer = null;
+        let confirmCallback = null;
+
+        // ==================== INISIALISASI ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            checkUrlApiParam();
+            loadOfficersFromStorage();
+            loadRecordsFromStorage();
+            loadSettings();
+            renderOfficerPortalControls();
+            populateOfficerFilterDropdown();
+            updateStatsAndBadge();
+            renderRecapPerTPS();
+            renderRecapPerOfficer();
+            renderTable();
+
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            if (gasUrl && gasUrl.startsWith('http')) {
+                syncOfficersFromSheet(false);
+            }
+        });
+
+        function checkUrlApiParam() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const apiParam = params.get('api');
+                if (apiParam && apiParam.startsWith('http')) {
+                    localStorage.setItem(STORAGE_KEY_GAS_URL, apiParam.trim());
+                }
+            } catch (err) {
+                console.warn('Gagal membaca parameter URL:', err);
+            }
+        }
+
+        function getBaseAppUrl() {
+            return window.location.origin + window.location.pathname;
+        }
+
+        // ==================== MANAJEMEN 8 PETUGAS & PORTAL LOGIN ====================
+        function loadOfficersFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_OFFICERS);
+                const parsed = raw ? JSON.parse(raw) : null;
+                officersList = Array.isArray(parsed) && parsed.length > 0
+                    ? parsed.slice(0, 8)
+                    : JSON.parse(JSON.stringify(DEFAULT_OFFICERS));
+            } catch (e) {
+                officersList = JSON.parse(JSON.stringify(DEFAULT_OFFICERS));
+            }
+            while (officersList.length < 8) {
+                const i = officersList.length + 1;
+                officersList.push({ id: 'off_' + i, name: `Petugas Pantarlih ${i}`, area: `TPS 0${i}`, password: DEFAULT_OFFICER_PASS });
+            }
+        }
+
+        function saveOfficersToStorage() {
+            localStorage.setItem(STORAGE_KEY_OFFICERS, JSON.stringify(officersList));
+        }
+
+        // Merender pilihan nama petugas berupa dropdown sekaligus daftar scroll ke bawah
+        function renderOfficerPortalControls() {
+            const selectEl = document.getElementById('login-officer-select');
+            const scrollEl = document.getElementById('officer-scroll-list');
+            if (!selectEl || !scrollEl) return;
+
+            selectEl.innerHTML = officersList.slice(0, 8).map((off, idx) =>
+                `<option value="${idx}" ${idx === selectedOfficerIndex ? 'selected' : ''}>${idx + 1}. ${off.name} — ${off.area || 'TPS'}</option>`
+            ).join('');
+
+            scrollEl.innerHTML = officersList.slice(0, 8).map((off, idx) => {
+                const active = idx === selectedOfficerIndex;
+                return `
+                    <button type="button" onclick="selectOfficerFromScroll(${idx})" class="w-full px-3.5 py-2.5 text-left flex items-center justify-between transition cursor-pointer ${active ? 'bg-emerald-100/90 text-emerald-950 font-extrabold' : 'hover:bg-emerald-50 text-slate-700 font-semibold'}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${active ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">${idx + 1}</span>
+                            <div class="truncate">
+                                <div class="text-xs sm:text-sm truncate">${off.name}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${off.area || 'Wilayah Tugas TPS'}</div>
+                            </div>
+                        </div>
+                        <i class="fa-solid ${active ? 'fa-circle-check text-emerald-700' : 'fa-chevron-right text-slate-300 text-xs'}"></i>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function onOfficerDropdownChange(val) {
+            selectedOfficerIndex = parseInt(val, 10) || 0;
+            renderOfficerPortalControls();
+        }
+
+        function selectOfficerFromScroll(idx) {
+            selectedOfficerIndex = idx;
+            renderOfficerPortalControls();
+            document.getElementById('login-officer-password').focus();
+        }
+
+        function switchLoginRoleTab(role) {
+            const tabOff = document.getElementById('role-tab-officer');
+            const tabAdm = document.getElementById('role-tab-admin');
+            const formOff = document.getElementById('login-officer-form');
+            const formAdm = document.getElementById('login-admin-form');
+
+            document.getElementById('login-officer-error').classList.add('hidden');
+            document.getElementById('login-admin-error').classList.add('hidden');
+
+            if (role === 'officer') {
+                tabOff.className = 'py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer';
+                tabAdm.className = 'py-2.5 px-3 rounded-xl bg-transparent hover:bg-white text-slate-600 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer';
+                formOff.classList.remove('hidden');
+                formAdm.classList.add('hidden');
+            } else {
+                tabAdm.className = 'py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer';
+                tabOff.className = 'py-2.5 px-3 rounded-xl bg-transparent hover:bg-white text-slate-600 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer';
+                formAdm.classList.remove('hidden');
+                formOff.classList.add('hidden');
+                setTimeout(() => document.getElementById('login-admin-pin').focus(), 80);
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btnEl) {
+            const input = document.getElementById(inputId);
+            const icon = btnEl.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+
+        function handleOfficerLogin(event) {
+            event.preventDefault();
+            const idx = parseInt(document.getElementById('login-officer-select').value, 10) || 0;
+            const officer = officersList[idx] || DEFAULT_OFFICERS[0];
+            const enteredPass = (document.getElementById('login-officer-password').value || '').trim();
+            const expectedPass = (officer.password || DEFAULT_OFFICER_PASS).trim();
+            const errEl = document.getElementById('login-officer-error');
+
+            if (enteredPass !== expectedPass) {
+                errEl.classList.remove('hidden');
+                document.getElementById('login-officer-password').focus();
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            document.getElementById('login-officer-password').value = '';
+            currentUserRole = 'officer';
+            currentOfficer = officer;
+
+            document.getElementById('landing-portal').classList.add('hidden');
+            document.getElementById('app-workspace').classList.remove('hidden');
+
+            const badge = document.getElementById('role-badge-header');
+            badge.textContent = 'PETUGAS TPS • AKSES INPUT';
+            badge.className = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-300 text-emerald-950';
+            document.getElementById('active-user-label').textContent = `${officer.name} (${officer.area || 'TPS'})`;
+
+            // Sembunyikan menu rekap/cetak/pengaturan untuk petugas
+            document.getElementById('tab-btn-data').classList.add('hidden');
+            document.getElementById('btn-header-settings').classList.add('hidden');
+            document.getElementById('admin-stage-banner').classList.add('hidden');
+
+            document.getElementById('petugas-name').value = officer.name;
+
+            // Arahkan TPS awal sesuai wilayah tugas petugas jika cocok dengan TPS 01..08
+            const matchedTps = TPS_LIST.find(t => (officer.area || '').toUpperCase().includes(t));
+            if (matchedTps) {
+                document.getElementById('tps').value = matchedTps;
+            }
+
+            document.getElementById('btn-submit-label').textContent = 'Kirim Data Pemilih ke Database Pusat';
+            activateFormTab();
+            showToast(`Masuk sebagai ${officer.name}. Akses khusus pengisian form DPTb.`, 'success');
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const pin = (document.getElementById('login-admin-pin').value || '').trim();
+            const errEl = document.getElementById('login-admin-error');
+
+            if (pin !== getAdminPin()) {
+                errEl.classList.remove('hidden');
+                document.getElementById('login-admin-pin').focus();
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            document.getElementById('login-admin-pin').value = '';
+            currentUserRole = 'admin';
+            currentOfficer = null;
+
+            document.getElementById('landing-portal').classList.add('hidden');
+            document.getElementById('app-workspace').classList.remove('hidden');
+
+            const badge = document.getElementById('role-badge-header');
+            badge.textContent = 'ADMIN UTAMA • FULL ACCESS';
+            badge.className = 'text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-slate-950';
+            document.getElementById('active-user-label').textContent = 'Koordinator / Admin Utama';
+
+            document.getElementById('tab-btn-data').classList.remove('hidden');
+            document.getElementById('btn-header-settings').classList.remove('hidden');
+            document.getElementById('admin-stage-banner').classList.remove('hidden');
+            document.getElementById('petugas-name').value = 'Admin Utama';
+            document.getElementById('btn-submit-label').textContent = 'Kirim Data & Buka Bukti Cetak';
+
+            renderRecapPerTPS();
+            renderRecapPerOfficer();
+            renderTable();
+            activateFormTab();
+            showToast('Login Admin Utama berhasil! Rekap per TPS & per Petugas tersedia di tab Data Pusat.', 'success');
+        }
+
+        function logoutToPortal() {
+            currentUserRole = null;
+            currentOfficer = null;
+            document.getElementById('app-workspace').classList.add('hidden');
+            document.getElementById('landing-portal').classList.remove('hidden');
+            renderOfficerPortalControls();
+        }
+
+        // ==================== PENGATURAN, PIN & SINKRON SHEET PETUGAS ====================
+        function loadSettings() {
+            const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            document.getElementById('gas-url-input').value = savedUrl;
+            updateConnectionBadge(savedUrl);
+
+            const savedPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+            const pinInput = document.getElementById('admin-pin-setting-input');
+            if (pinInput) pinInput.value = savedPin;
+        }
+
+        function getAdminPin() {
+            return localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+        }
+
+        function saveNewAdminPin() {
+            const input = document.getElementById('admin-pin-setting-input');
+            const val = (input.value || '').replace(/\D/g, '').trim();
+            if (val.length < 4 || val.length > 8) {
+                showToast('PIN Admin harus 4–8 digit angka.', 'error');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY_ADMIN_PIN, val);
+            showToast('PIN Admin Utama berhasil diperbarui!', 'success');
+        }
+
+        function updateConnectionBadge(url) {
+            const dot = document.getElementById('connection-dot');
+            const text = document.getElementById('connection-text');
+            const stage2 = document.getElementById('stage-pill-2');
+            const stage3 = document.getElementById('stage-pill-3');
+
+            if (url && url.startsWith('http')) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                text.textContent = 'Cloud Aktif';
+                if (stage2) {
+                    stage2.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold';
+                    stage2.textContent = '✓ 2. Google Drive Terhubung';
+                }
+                if (stage3) {
+                    stage3.className = 'px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold';
+                    stage3.textContent = '✓ 3. Link Petugas Siap';
+                }
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = 'Mode Lokal';
+                if (stage2) {
+                    stage2.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold';
+                    stage2.textContent = '2. Hubungkan Google Drive';
+                }
+                if (stage3) {
+                    stage3.className = 'px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold';
+                    stage3.textContent = '3. Link Petugas (?api=)';
+                }
+            }
+            refreshLinkInputs();
+        }
+
+        function refreshLinkInputs() {
+            const rawUrl = window.location.protocol === 'file:' ? window.location.href : getBaseAppUrl();
+            const rawInput = document.getElementById('raw-app-link-input');
+            const cfgInput = document.getElementById('configured-app-link-input');
+            const btnCopy3 = document.getElementById('btn-copy-stage3');
+            const btnWa3 = document.getElementById('btn-wa-stage3');
+
+            if (rawInput) rawInput.value = rawUrl;
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            if (gasUrl && gasUrl.startsWith('http')) {
+                if (cfgInput) cfgInput.value = `${getBaseAppUrl()}?api=${encodeURIComponent(gasUrl)}`;
+                if (btnCopy3) btnCopy3.disabled = false;
+                if (btnWa3) btnWa3.disabled = false;
+            } else {
+                if (cfgInput) cfgInput.value = '';
+                if (btnCopy3) btnCopy3.disabled = true;
+                if (btnWa3) btnWa3.disabled = true;
+            }
+        }
+
+        function saveGasUrl() {
+            const url = document.getElementById('gas-url-input').value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('URL harus diawali https://script.google.com/...', 'error');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY_GAS_URL, url);
+            updateConnectionBadge(url);
+            showToast(url ? 'Koneksi Google Drive & Spreadsheet tersimpan!' : 'URL dikosongkan (Mode Lokal).', 'success');
+        }
+
+        function renderAdminOfficersEditor() {
+            const container = document.getElementById('admin-officers-editor');
+            if (!container) return;
+
+            container.innerHTML = officersList.slice(0, 8).map((off, idx) => `
+                <div class="bg-white p-3 rounded-xl border border-emerald-200 space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <input type="text" id="adm-off-name-${idx}" value="${(off.name || '').replace(/"/g, '&quot;')}" placeholder="Nama Petugas ${idx + 1}" class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-800">
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pl-8">
+                        <input type="text" id="adm-off-area-${idx}" value="${(off.area || '').replace(/"/g, '&quot;')}" placeholder="Wilayah / TPS 0${idx + 1}" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] text-slate-700">
+                        <input type="text" id="adm-off-pass-${idx}" value="${(off.password || DEFAULT_OFFICER_PASS).replace(/"/g, '&quot;')}" placeholder="Password standar" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-mono text-slate-700">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function saveOfficersConfig() {
+            const updated = [];
+            for (let i = 0; i < 8; i++) {
+                updated.push({
+                    id: `off_${i + 1}`,
+                    name: (document.getElementById(`adm-off-name-${i}`)?.value || '').trim() || `Petugas Pantarlih ${i + 1}`,
+                    area: (document.getElementById(`adm-off-area-${i}`)?.value || '').trim() || `TPS 0${i + 1}`,
+                    password: (document.getElementById(`adm-off-pass-${i}`)?.value || '').trim() || DEFAULT_OFFICER_PASS
+                });
+            }
+            officersList = updated;
+            saveOfficersToStorage();
+            renderOfficerPortalControls();
+            populateOfficerFilterDropdown();
+            renderRecapPerOfficer();
+
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            if (gasUrl && gasUrl.startsWith('http')) {
+                try {
+                    await fetch(gasUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'save_officers', officers: officersList })
+                    });
+                    showToast('Daftar 8 petugas & password standar tersimpan ke Sheet Petugas_Pantarlih!', 'success');
+                } catch (err) {
+                    showToast('Tersimpan lokal. Gagal mengirim ke Google Sheet.', 'warning');
+                }
+            } else {
+                showToast('Daftar 8 petugas berhasil disimpan.', 'success');
+            }
+        }
+
+        async function syncOfficersFromSheet(notify = true) {
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            const dot = document.getElementById('portal-sync-dot');
+            const text = document.getElementById('portal-sync-text');
+
+            if (!gasUrl || !gasUrl.startsWith('http')) {
+                if (notify) showToast('URL Web App Google Sheet belum dikonfigurasi oleh Admin Utama.', 'warning');
+                return;
+            }
+
+            if (text) text.textContent = 'Menyinkronkan daftar petugas...';
+            try {
+                const res = await fetch(gasUrl);
+                const json = await res.json();
+                if (json.status === 'success' && Array.isArray(json.officers) && json.officers.length > 0) {
+                    const merged = [];
+                    for (let i = 0; i < 8; i++) {
+                        if (json.officers[i]) {
+                            merged.push({
+                                id: `off_${i + 1}`,
+                                name: json.officers[i].name || `Petugas Pantarlih ${i + 1}`,
+                                area: json.officers[i].area || `TPS 0${i + 1}`,
+                                password: json.officers[i].password || DEFAULT_OFFICER_PASS
+                            });
+                        } else {
+                            merged.push(officersList[i] || DEFAULT_OFFICERS[i]);
+                        }
+                    }
+                    officersList = merged;
+                    saveOfficersToStorage();
+                    renderOfficerPortalControls();
+                    renderAdminOfficersEditor();
+                    populateOfficerFilterDropdown();
+                    renderRecapPerOfficer();
+
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    if (text) text.textContent = 'Database: Tersinkron Google Sheet';
+                    if (notify) showToast('Daftar 8 petugas terbaru berhasil dimuat dari Google Sheet!', 'success');
+                }
+            } catch (err) {
+                if (notify) showToast('Gagal menarik daftar petugas dari Google Sheet.', 'error');
+            }
+        }
+
+        // ==================== PENYIMPANAN DATA PEMILIH ====================
+        function loadRecordsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+                if (raw !== null) {
+                    records = JSON.parse(raw);
+                } else {
+                    records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                    saveRecordsToStorage();
+                }
+            } catch (e) {
+                records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+            }
+        }
+
+        function saveRecordsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            } catch (e) {
+                showToast('Penyimpanan penuh! Harap export CSV atau bersihkan data lama.', 'warning');
+            }
+        }
+
+        function loadSampleData() {
+            records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+            saveRecordsToStorage();
+            updateStatsAndBadge();
+            renderRecapPerTPS();
+            renderRecapPerOfficer();
+            renderTable();
+            showToast('Data contoh Pilkades Desa Lebaksiu Lor dimuat.', 'info');
+        }
+
+        // ==================== NAVIGASI TAB ====================
+        function switchTab(tabName) {
+            if (tabName === 'data' && currentUserRole !== 'admin') {
+                showToast('Menu Data Pusat, Rekap & Cetak hanya dapat dibuka oleh Admin Utama.', 'error');
+                return;
+            }
+            if (tabName === 'data') activateDataTab();
+            else activateFormTab();
+        }
+
+        function activateFormTab() {
+            document.getElementById('tab-btn-form').className = 'flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-amber-400 text-white flex items-center justify-center gap-2 transition cursor-pointer';
+            if (currentUserRole === 'admin') {
+                document.getElementById('tab-btn-data').className = 'flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-emerald-200 hover:text-white flex items-center justify-center gap-2 transition cursor-pointer';
+            }
+            document.getElementById('tab-content-form').classList.remove('hidden');
+            document.getElementById('tab-content-data').classList.add('hidden');
+        }
+
+        function activateDataTab() {
+            if (currentUserRole !== 'admin') return;
+            document.getElementById('tab-btn-data').className = 'flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-amber-400 text-white flex items-center justify-center gap-2 transition cursor-pointer';
+            document.getElementById('tab-btn-form').className = 'flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-emerald-200 hover:text-white flex items-center justify-center gap-2 transition cursor-pointer';
+            document.getElementById('tab-content-data').classList.remove('hidden');
+            document.getElementById('tab-content-form').classList.add('hidden');
+            updateStatsAndBadge();
+            renderRecapPerTPS();
+            renderRecapPerOfficer();
+            renderTable();
+        }
+
+        // ==================== HELPER FORM & USIA ====================
+        function handleNikInput(el) {
+            el.value = el.value.replace(/\D/g, '');
+            const counter = document.getElementById('nik-counter');
+            counter.textContent = `${el.value.length}/16`;
+            counter.className = el.value.length === 16
+                ? 'absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600'
+                : 'absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400';
+        }
+
+        function padZero(el) {
+            const digits = el.value.replace(/\D/g, '');
+            if (digits) el.value = digits.padStart(3, '0');
+        }
+
+        function autoMapTPS() {
+            const rw = document.getElementById('rw').value;
+            if (rw) {
+                const idx = Math.min(Math.max(parseInt(rw, 10) - 1, 0), TPS_LIST.length - 1);
+                document.getElementById('tps').value = TPS_LIST[idx];
+            }
+        }
+
+        function calculateAgeAndCheckCriteria() {
+            const dobVal = document.getElementById('tanggal_lahir').value;
+            const badge = document.getElementById('age-badge');
+            const chk17 = document.getElementById('kriteria-17');
+
+            if (!dobVal) {
+                badge.classList.add('hidden');
+                return;
+            }
+
+            const dob = new Date(dobVal);
+            const today = new Date();
+            const electionDate = new Date('2027-02-03');
+
+            let ageNow = today.getFullYear() - dob.getFullYear();
+            const mNow = today.getMonth() - dob.getMonth();
+            if (mNow < 0 || (mNow === 0 && today.getDate() < dob.getDate())) ageNow--;
+
+            let ageAtElection = electionDate.getFullYear() - dob.getFullYear();
+            const mElec = electionDate.getMonth() - dob.getMonth();
+            if (mElec < 0 || (mElec === 0 && electionDate.getDate() < dob.getDate())) ageAtElection--;
+
+            badge.classList.remove('hidden');
+            if (ageAtElection < 17) {
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700';
+                badge.textContent = `Usia: ${ageNow} thn (Belum 17 saat Pilkades)`;
+            } else if (ageAtElection === 17 || ageNow === 16 || ageNow === 17) {
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                badge.textContent = `Pemilih Pemula (${ageAtElection} thn saat Pilkades)`;
+                if (chk17 && !chk17.checked) {
+                    chk17.checked = true;
+                    showToast('Kriteria "Usia 17 Tahun" otomatis dicentang.', 'info');
+                }
+            } else {
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                badge.textContent = `Usia: ${ageNow} tahun`;
+            }
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr || dateStr === '-') return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${parts[2]} ${bulan[parseInt(parts[1], 10) - 1] || parts[1]} ${parts[0]}`;
+        }
+
+        // ==================== UPLOAD & KOMPRESI FOTO KAMERA ====================
+        function handleImageUpload(event, docKey) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 900;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    } else if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+                    currentImages[docKey] = compressedBase64;
+                    updateImagePreviewUI(docKey, compressedBase64);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function updateImagePreviewUI(docKey, base64Str) {
+            const chk = document.getElementById(`chk-${docKey}`);
+            const badge = document.getElementById(`badge-${docKey}`);
+            const imgEl = document.getElementById(`preview-img-${docKey}`);
+            if (chk) chk.checked = true;
+
+            if (docKey === 'foto_pemilih') {
+                imgEl.src = base64Str;
+                imgEl.classList.remove('hidden');
+                document.getElementById('placeholder-foto_pemilih')?.classList.add('hidden');
+                document.getElementById('btn-del-foto_pemilih')?.classList.remove('hidden');
+                if (badge) {
+                    badge.textContent = 'Foto Terlampir';
+                    badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                }
+            } else {
+                imgEl.src = base64Str;
+                document.getElementById(`preview-wrap-${docKey}`)?.classList.remove('hidden');
+                if (badge) {
+                    badge.textContent = 'Terlampir';
+                    badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                }
+            }
+        }
+
+        function removeImage(docKey) {
+            currentImages[docKey] = '';
+            const chk = document.getElementById(`chk-${docKey}`);
+            const badge = document.getElementById(`badge-${docKey}`);
+            const imgEl = document.getElementById(`preview-img-${docKey}`);
+            if (chk) chk.checked = false;
+            imgEl.src = '';
+
+            if (docKey === 'foto_pemilih') {
+                imgEl.classList.add('hidden');
+                document.getElementById('placeholder-foto_pemilih')?.classList.remove('hidden');
+                document.getElementById('btn-del-foto_pemilih')?.classList.add('hidden');
+                if (badge) {
+                    badge.textContent = 'Verifikasi lapangan';
+                    badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                }
+            } else {
+                document.getElementById(`preview-wrap-${docKey}`)?.classList.add('hidden');
+                if (badge) {
+                    badge.textContent = 'Belum ada';
+                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+                }
+            }
+        }
+
+        // ==================== SUBMIT FORM ====================
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const kriteria = [];
+            if (document.getElementById('kriteria-dps').checked) kriteria.push('Belum terdata di DPS');
+            if (document.getElementById('kriteria-17').checked) kriteria.push('Usia 17 Tahun');
+
+            if (kriteria.length === 0) {
+                showToast('Pilih minimal satu kriteria pemilih tambahan.', 'error');
+                return;
+            }
+
+            const nama = document.getElementById('nama').value.trim().toUpperCase();
+            const nik = document.getElementById('nik').value.trim();
+            const jkEl = document.querySelector('input[name="jenis_kelamin"]:checked');
+            const tempatLahir = document.getElementById('tempat_lahir').value.trim().toUpperCase();
+            const tanggalLahir = document.getElementById('tanggal_lahir').value;
+            const alamatJalan = document.getElementById('alamat_jalan').value.trim() || 'Desa Lebaksiu Lor';
+            const rt = document.getElementById('rt').value.trim().padStart(3, '0');
+            const rw = document.getElementById('rw').value;
+            const tps = document.getElementById('tps').value || 'TPS 01';
+            const petugas = document.getElementById('petugas-name').value.trim() || (currentOfficer ? currentOfficer.name : 'Petugas Pantarlih');
+
+            if (!nama) { showToast('Nama lengkap wajib diisi.', 'error'); document.getElementById('nama').focus(); return; }
+            if (nik.length !== 16) { showToast('NIK harus 16 digit angka.', 'error'); document.getElementById('nik').focus(); return; }
+            if (!jkEl) { showToast('Pilih Jenis Kelamin.', 'error'); return; }
+            if (!tempatLahir) { showToast('Tempat lahir wajib diisi.', 'error'); document.getElementById('tempat_lahir').focus(); return; }
+            if (!tanggalLahir) { showToast('Tanggal lahir wajib diisi.', 'error'); document.getElementById('tanggal_lahir').focus(); return; }
+            if (!rt || rt === '000' || !rw) { showToast('RT dan RW wajib diisi.', 'error'); return; }
+
+            const docs = {
+                surat_pindah: document.getElementById('chk-surat_pindah').checked,
+                ktp: document.getElementById('chk-ktp').checked,
+                kk: document.getElementById('chk-kk').checked,
+                akte: document.getElementById('chk-akte').checked,
+                foto_pemilih: document.getElementById('chk-foto_pemilih').checked
+            };
+
+            if (!docs.surat_pindah && !docs.ktp && !docs.kk && !docs.akte) {
+                showToast('Centang atau unggah minimal 1 bukti dokumen pendukung.', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const p2 = (n) => String(n).padStart(2, '0');
+            const timestamp = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+            const regNo = `DPTb-2026-${String(records.length + 1).padStart(4, '0')}`;
+
+            const newRecord = {
+                id: 'rec_' + Date.now(),
+                regNo,
+                timestamp,
+                kriteria,
+                nama,
+                nik,
+                tempatLahir,
+                tanggalLahir,
+                jenisKelamin: jkEl.value,
+                alamatJalan,
+                rt,
+                rw,
+                tps,
+                docs,
+                images: { ...currentImages },
+                petugas,
+                synced: false
+            };
+
+            const btnSubmit = document.getElementById('btn-submit');
+            const origHtml = btnSubmit.innerHTML;
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan Data...</span>';
+
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            if (gasUrl && gasUrl.startsWith('http')) {
+                try {
+                    await fetch(gasUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(newRecord)
+                    });
+                    newRecord.synced = true;
+                    showToast('Data & foto terkirim ke Google Drive & Spreadsheet!', 'success');
+                } catch (err) {
+                    showToast('Koneksi bermasalah. Data tersimpan di perangkat lokal.', 'warning');
+                }
+            } else {
+                showToast('Data tersimpan di perangkat (Mode Lokal).', 'info');
+            }
+
+            records.unshift(newRecord);
+            saveRecordsToStorage();
+            updateStatsAndBadge();
+            populateOfficerFilterDropdown();
+            renderRecapPerTPS();
+            renderRecapPerOfficer();
+            renderTable();
+
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = origHtml;
+            resetForm(false);
+
+            if (currentUserRole === 'admin') {
+                openReceiptModal(newRecord.id);
+            } else {
+                showToast(`Data ${newRecord.nama} (${regNo}) berhasil dikirim oleh ${petugas}!`, 'success');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function resetForm(notify = true) {
+            document.getElementById('dptb-form').reset();
+            document.getElementById('nik-counter').textContent = '0/16';
+            document.getElementById('age-badge').classList.add('hidden');
+            ['surat_pindah', 'ktp', 'kk', 'akte', 'foto_pemilih'].forEach(k => removeImage(k));
+
+            if (currentUserRole === 'officer' && currentOfficer) {
+                document.getElementById('petugas-name').value = currentOfficer.name;
+                const matchedTps = TPS_LIST.find(t => (currentOfficer.area || '').toUpperCase().includes(t));
+                if (matchedTps) document.getElementById('tps').value = matchedTps;
+            } else if (currentUserRole === 'admin') {
+                document.getElementById('petugas-name').value = 'Admin Utama';
+            }
+
+            if (notify) showToast('Formulir telah direset.', 'info');
+        }
+
+        // ==================== TARIK DATA DARI CLOUD ====================
+        async function pullFromCloudDatabase() {
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            if (!gasUrl || !gasUrl.startsWith('http')) {
+                showToast('Hubungkan URL Web App Google Drive di Pengaturan terlebih dahulu.', 'warning');
+                openSettingsModal();
+                return;
+            }
+
+            const btn = document.getElementById('btn-pull-cloud');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menarik...</span>';
+
+            try {
+                const res = await fetch(gasUrl);
+                const json = await res.json();
+                if (json.status === 'success' && Array.isArray(json.records)) {
+                    const mapByNik = new Map(records.map(r => [r.nik, r]));
+                    let added = 0;
+
+                    json.records.forEach((c, i) => {
+                        const kriteriaArr = c.kriteriaStr ? c.kriteriaStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+                        if (mapByNik.has(c.nik)) {
+                            mapByNik.get(c.nik).synced = true;
+                        } else {
+                            records.push({
+                                id: 'cld_' + Date.now() + '_' + i,
+                                regNo: c.regNo || `DPTb-2026-${String(i + 1).padStart(4, '0')}`,
+                                timestamp: c.timestamp || '-',
+                                kriteria: kriteriaArr,
+                                nama: c.nama,
+                                nik: c.nik,
+                                tempatLahir: c.tempatLahir || '-',
+                                tanggalLahir: c.tanggalLahir || '-',
+                                jenisKelamin: c.jenisKelamin || '-',
+                                alamatJalan: c.alamatJalan || 'Desa Lebaksiu Lor',
+                                rt: c.rt || '001',
+                                rw: c.rw || '001',
+                                tps: c.tps || 'TPS 01',
+                                docs: c.docs || {},
+                                images: { surat_pindah: '', ktp: '', kk: '', akte: '', foto_pemilih: '' },
+                                petugas: c.petugas || '-',
+                                synced: true
+                            });
+                            added++;
+                        }
+                    });
+
+                    saveRecordsToStorage();
+                    updateStatsAndBadge();
+                    populateOfficerFilterDropdown();
+                    renderRecapPerTPS();
+                    renderRecapPerOfficer();
+                    renderTable();
+                    showToast(`Sinkronisasi cloud selesai (${added} data baru).`, 'success');
+                }
+            } catch (err) {
+                showToast('Gagal menarik data dari Google Drive.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+
+        // ==================== REKAP PER TPS & REKAP PER PETUGAS PANTARLIH ====================
+        function updateStatsAndBadge() {
+            const total = records.length;
+            const dps = records.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Belum terdata di DPS')).length;
+            const age17 = records.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Usia 17 Tahun')).length;
+            const synced = records.filter(r => r.synced).length;
+
+            document.getElementById('data-count-badge').textContent = total;
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-dps').textContent = dps;
+            document.getElementById('stat-17').textContent = age17;
+            document.getElementById('stat-synced').textContent = synced;
+        }
+
+        function getRecapTPSData() {
+            const totalAll = records.length || 1;
+            return TPS_LIST.map(tpsName => {
+                const items = records.filter(r => (r.tps || '').toUpperCase() === tpsName.toUpperCase());
+                const dpsCount = items.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Belum terdata di DPS')).length;
+                const age17Count = items.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Usia 17 Tahun')).length;
+                const lkCount = items.filter(r => r.jenisKelamin === 'Laki-laki').length;
+                const prCount = items.filter(r => r.jenisKelamin === 'Perempuan').length;
+                const pct = records.length > 0 ? Math.round((items.length / totalAll) * 100) : 0;
+
+                return {
+                    tps: tpsName,
+                    total: items.length,
+                    dps: dpsCount,
+                    age17: age17Count,
+                    lk: lkCount,
+                    pr: prCount,
+                    pct
+                };
+            });
+        }
+
+        function renderRecapPerTPS() {
+            const grid = document.getElementById('recap-tps-grid');
+            if (!grid) return;
+
+            const activeTps = document.getElementById('filter-tps')?.value || '';
+            const recapData = getRecapTPSData();
+
+            grid.innerHTML = recapData.map(item => {
+                const isSelected = activeTps === item.tps;
+                return `
+                    <button type="button" onclick="filterByTPS('${item.tps}')" class="text-left p-3.5 rounded-xl border transition cursor-pointer ${isSelected ? 'border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/30' : 'border-slate-200 bg-slate-50/40 hover:border-emerald-400 hover:bg-white'}">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'}">${item.tps}</span>
+                            <span class="text-[11px] font-bold text-slate-500">${item.pct}%</span>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-2xl font-extrabold text-slate-900">${item.total}</span>
+                            <span class="text-[11px] font-semibold text-slate-500">Pemilih</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-600">
+                            <span>DPS: <strong>${item.dps}</strong></span>
+                            <span>17th: <strong>${item.age17}</strong></span>
+                            <span>L/P: <strong>${item.lk}/${item.pr}</strong></span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function getRecapOfficerData() {
+            const totalAll = records.length || 1;
+            // Gabungkan 8 petugas terdaftar + nama petugas tambahan jika ada di records
+            const officerNamesSet = new Set(officersList.slice(0, 8).map(o => o.name));
+            records.forEach(r => {
+                if (r.petugas && r.petugas !== 'Admin Utama') officerNamesSet.add(r.petugas);
+            });
+
+            return Array.from(officerNamesSet).map((name, idx) => {
+                const meta = officersList.find(o => o.name === name) || { area: 'Lapangan' };
+                const items = records.filter(r => (r.petugas || '').trim() === name);
+                const dpsCount = items.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Belum terdata di DPS')).length;
+                const age17Count = items.filter(r => Array.isArray(r.kriteria) && r.kriteria.includes('Usia 17 Tahun')).length;
+                const syncedCount = items.filter(r => r.synced).length;
+                const pct = records.length > 0 ? Math.round((items.length / totalAll) * 100) : 0;
+
+                return {
+                    no: idx + 1,
+                    name,
+                    area: meta.area || '-',
+                    total: items.length,
+                    dps: dpsCount,
+                    age17: age17Count,
+                    synced: syncedCount,
+                    pct
+                };
+            });
+        }
+
+        function renderRecapPerOfficer() {
+            const tbody = document.getElementById('recap-officer-tbody');
+            if (!tbody) return;
+
+            const activeOfficer = document.getElementById('filter-petugas')?.value || '';
+            const rows = getRecapOfficerData();
+
+            tbody.innerHTML = rows.map(row => {
+                const isSelected = activeOfficer === row.name;
+                return `
+                    <tr onclick="filterByOfficer('${row.name.replace(/'/g, "\\'")}')" class="cursor-pointer transition ${isSelected ? 'bg-indigo-50/90 font-semibold' : 'hover:bg-slate-50'}">
+                        <td class="py-2.5 px-4 text-center font-bold text-slate-500">${row.no}</td>
+                        <td class="py-2.5 px-4 font-bold text-slate-900">
+                            ${row.name}
+                            ${isSelected ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-indigo-700 text-white">Difilter</span>' : ''}
+                        </td>
+                        <td class="py-2.5 px-4 text-xs text-slate-600">${row.area}</td>
+                        <td class="py-2.5 px-4 text-center">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">${row.total}</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-center text-xs text-slate-700">
+                            DPS: <strong>${row.dps}</strong> • 17th: <strong>${row.age17}</strong>
+                        </td>
+                        <td class="py-2.5 px-4 text-center text-xs font-semibold text-indigo-700">${row.synced}/${row.total}</td>
+                        <td class="py-2.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                    <div class="h-full bg-indigo-600 rounded-full" style="width: ${row.pct}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700 w-9 text-right">${row.pct}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function populateOfficerFilterDropdown() {
+            const select = document.getElementById('filter-petugas');
+            if (!select) return;
+            const currentVal = select.value;
+            const names = new Set(officersList.slice(0, 8).map(o => o.name));
+            records.forEach(r => { if (r.petugas) names.add(r.petugas); });
+
+            select.innerHTML = '<option value="">Semua Petugas</option>' +
+                Array.from(names).map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+            select.value = currentVal;
+        }
+
+        function filterByTPS(tpsName) {
+            const el = document.getElementById('filter-tps');
+            el.value = el.value === tpsName ? '' : tpsName;
+            renderRecapPerTPS();
+            renderTable();
+        }
+
+        function filterByOfficer(officerName) {
+            const el = document.getElementById('filter-petugas');
+            el.value = el.value === officerName ? '' : officerName;
+            renderRecapPerOfficer();
+            renderTable();
+        }
+
+        // ==================== RENDER DAFTAR PEMILIH ====================
+        function renderTable() {
+            const container = document.getElementById('voters-list-container');
+            if (!container) return;
+
+            const query = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+            const tpsFilter = document.getElementById('filter-tps')?.value || '';
+            const officerFilter = document.getElementById('filter-petugas')?.value || '';
+
+            const filtered = records.filter(r => {
+                if (tpsFilter && (r.tps || '').toUpperCase() !== tpsFilter.toUpperCase()) return false;
+                if (officerFilter && (r.petugas || '').trim() !== officerFilter) return false;
+                if (!query) return true;
+                return (
+                    (r.nama && r.nama.toLowerCase().includes(query)) ||
+                    (r.nik && r.nik.includes(query)) ||
+                    (r.regNo && r.regNo.toLowerCase().includes(query)) ||
+                    (r.tempatLahir && r.tempatLahir.toLowerCase().includes(query))
+                );
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <p class="font-bold text-slate-700 text-sm">Tidak ada data pemilih sesuai filter</p>
+                        <p class="text-xs text-slate-500">Ubah kata kunci pencarian, reset filter TPS/Petugas, atau input data baru.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => {
+                const kriteriaBadges = (r.kriteria || []).map(k =>
+                    `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">${k}</span>`
+                ).join(' ');
+
+                const docDefs = [
+                    { key: 'surat_pindah', label: 'Surat Pindah' },
+                    { key: 'ktp', label: 'KTP' },
+                    { key: 'kk', label: 'KK' },
+                    { key: 'akte', label: 'Akte' },
+                    { key: 'foto_pemilih', label: 'Foto Pemilih' }
+                ];
+
+                const docBadges = docDefs.map(d => (r.docs && r.docs[d.key])
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-semibold"><i class="fa-solid fa-check text-[10px]"></i>${d.label}</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-400 text-[11px]">${d.label}</span>`
+                ).join(' ');
+
+                const syncBadge = r.synced
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200"><i class="fa-solid fa-cloud-check"></i>Tersinkron</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200"><i class="fa-solid fa-mobile-screen"></i>Lokal</span>`;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs hover:border-emerald-300 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-2 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">${r.regNo}</span>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-900">${r.tps || 'TPS 01'}</span>
+                                ${syncBadge}
+                                <span class="text-xs text-slate-500"><i class="fa-solid fa-user-pen mr-1 text-indigo-600"></i>Petugas: <strong>${r.petugas || '-'}</strong></span>
+                            </div>
+                            <div>
+                                <h3 class="font-extrabold text-base text-slate-900 uppercase">${r.nama}</h3>
+                                <p class="text-xs text-slate-600 font-mono mt-0.5">
+                                    NIK: <strong>${r.nik}</strong> • ${r.tempatLahir || '-'}, ${formatTanggalIndo(r.tanggalLahir)} (${r.jenisKelamin})
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    <i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>${r.alamatJalan} • <strong>RT ${r.rt} / RW ${r.rw}</strong>
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 pt-0.5">${kriteriaBadges}</div>
+                            <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">${docBadges}</div>
+                        </div>
+
+                        <div class="flex sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-end gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+                            <button type="button" onclick="openReceiptModal('${r.id}')" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer">
+                                <i class="fa-solid fa-print"></i>
+                                <span>Cetak Bukti</span>
+                            </button>
+                            <button type="button" onclick="confirmDeleteRecord('${r.id}')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>Hapus</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== MODAL CETAK BUKTI PENDAFTARAN ====================
+        function openReceiptModal(recordId) {
+            const rec = records.find(r => r.id === recordId);
+            if (!rec) return;
+
+            document.getElementById('rcp-reg-no').textContent = rec.regNo;
+            document.getElementById('rcp-timestamp').textContent = rec.timestamp;
+            document.getElementById('rcp-nama').textContent = rec.nama;
+            document.getElementById('rcp-nik').textContent = rec.nik;
+            document.getElementById('rcp-ttl').textContent = `${rec.tempatLahir || '-'}, ${formatTanggalIndo(rec.tanggalLahir)}`;
+            document.getElementById('rcp-jk').textContent = rec.jenisKelamin;
+            document.getElementById('rcp-alamat').textContent = rec.alamatJalan;
+            document.getElementById('rcp-rtrw').textContent = `RT ${rec.rt} / RW ${rec.rw} (${rec.tps || '-'})`;
+
+            const hasDps = Array.isArray(rec.kriteria) && rec.kriteria.includes('Belum terdata di DPS');
+            const has17 = Array.isArray(rec.kriteria) && rec.kriteria.includes('Usia 17 Tahun');
+            document.getElementById('rcp-chk-dps').textContent = hasDps ? '✓' : '—';
+            document.getElementById('rcp-chk-17').textContent = has17 ? '✓' : '—';
+
+            const docKeys = [
+                { key: 'surat_pindah', label: 'Surat Pindah' },
+                { key: 'ktp', label: 'KTP-el' },
+                { key: 'kk', label: 'Kartu Keluarga' },
+                { key: 'akte', label: 'Akte Kelahiran' },
+                { key: 'foto_pemilih', label: 'Foto Calon Pemilih' }
+            ];
+
+            const photosGrid = document.getElementById('rcp-photos-grid');
+            photosGrid.innerHTML = '';
+            let photoCount = 0;
+
+            docKeys.forEach(item => {
+                const isChecked = rec.docs && rec.docs[item.key];
+                const hasImg = rec.images && rec.images[item.key];
+                document.getElementById(`rcp-doc-${item.key}`).textContent = isChecked ? '[ ✓ ]' : '[   ]';
+                document.getElementById(`rcp-ket-${item.key}`).textContent = isChecked
+                    ? (hasImg ? 'Terlampir (Foto)' : 'Terverifikasi')
+                    : 'Tidak dilampirkan';
+
+                if (hasImg) {
+                    photoCount++;
+                    photosGrid.innerHTML += `
+                        <div class="border border-slate-300 p-1.5 text-center">
+                            <img src="${rec.images[item.key]}" alt="${item.label}" class="w-full h-28 object-contain mx-auto bg-slate-50">
+                            <p class="text-[10px] font-bold mt-1 uppercase">${item.label}</p>
+                        </div>
+                    `;
+                }
+            });
+
+            if (photoCount === 0) {
+                photosGrid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-3">Tidak ada lampiran gambar lokal pada data ini.</p>`;
+            }
+
+            document.getElementById('rcp-ttd-pemilih').textContent = `( ${rec.nama} )`;
+            document.getElementById('rcp-ttd-petugas').textContent = `( ${rec.petugas || 'Petugas Pantarlih'} )`;
+            document.getElementById('rcp-tanggal-ttd').textContent = (rec.timestamp || '').split(' ')[0] || '-';
+            document.getElementById('rcp-sync-note').textContent = rec.synced ? 'Status: Tersinkron Cloud' : 'Status: Tersimpan Lokal';
+
+            togglePrintPhotos();
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        function togglePrintPhotos() {
+            const show = document.getElementById('toggle-print-photos').checked;
+            const sec = document.getElementById('rcp-photos-section');
+            if (show) sec.classList.remove('hidden');
+            else sec.classList.add('hidden');
+        }
+
+        // ==================== EXPORT CSV ====================
+        function downloadCsvFile(headers, rows, filenamePrefix) {
+            const csv = [headers, ...rows]
+                .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!', 'success');
+        }
+
+        function exportToCSV() {
+            if (records.length === 0) { showToast('Belum ada data DPTb untuk diekspor.', 'warning'); return; }
+            const headers = [
+                'No Registrasi', 'Waktu Daftar', 'Kriteria', 'Nama Lengkap', 'NIK',
+                'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Alamat', 'RT', 'RW', 'TPS',
+                'Surat Pindah', 'KTP', 'KK', 'Akte Kelahiran', 'Foto Pemilih', 'Petugas', 'Status'
+            ];
+            const rows = records.map(r => [
+                r.regNo, r.timestamp, (r.kriteria || []).join('; '), r.nama, `'${r.nik}`,
+                r.tempatLahir || '-', r.tanggalLahir || '-', r.jenisKelamin, r.alamatJalan,
+                `'${r.rt}`, `'${r.rw}`, r.tps || '-',
+                r.docs?.surat_pindah ? 'Ada' : 'Tidak',
+                r.docs?.ktp ? 'Ada' : 'Tidak',
+                r.docs?.kk ? 'Ada' : 'Tidak',
+                r.docs?.akte ? 'Ada' : 'Tidak',
+                r.docs?.foto_pemilih ? 'Ada' : 'Tidak',
+                r.petugas || '-',
+                r.synced ? 'Tersinkron' : 'Lokal'
+            ]);
+            downloadCsvFile(headers, rows, 'DaBa_Sikades2026_DPTb');
+        }
+
+        function exportRecapPerTPS() {
+            const data = getRecapTPSData();
+            const headers = ['TPS', 'Total Pemilih Tambahan', 'Belum Terdata DPS', 'Usia 17 Tahun', 'Laki-laki', 'Perempuan', 'Persentase (%)'];
+            const rows = data.map(d => [d.tps, d.total, d.dps, d.age17, d.lk, d.pr, d.pct]);
+            downloadCsvFile(headers, rows, 'Rekap_DPTb_Per_TPS');
+        }
+
+        function exportRecapPerOfficer() {
+            const data = getRecapOfficerData();
+            const headers = ['No', 'Nama Petugas Pantarlih', 'Wilayah / TPS', 'Jumlah DPTb', 'Belum Terdata DPS', 'Usia 17 Tahun', 'Tersinkron Cloud', 'Persentase (%)'];
+            const rows = data.map(d => [d.no, d.name, d.area, d.total, d.dps, d.age17, d.synced, d.pct]);
+            downloadCsvFile(headers, rows, 'Rekap_DPTb_Per_Petugas');
+        }
+
+        // ==================== HAPUS DATA & MODAL ====================
+        function confirmDeleteRecord(recordId) {
+            const rec = records.find(r => r.id === recordId);
+            if (!rec) return;
+            document.getElementById('confirm-title').textContent = 'Hapus Data Pemilih';
+            document.getElementById('confirm-message').textContent = `Hapus data ${rec.nama} (${rec.regNo}) dari perangkat ini?`;
+            confirmCallback = () => {
+                records = records.filter(r => r.id !== recordId);
+                saveRecordsToStorage();
+                updateStatsAndBadge();
+                populateOfficerFilterDropdown();
+                renderRecapPerTPS();
+                renderRecapPerOfficer();
+                renderTable();
+                showToast('Data berhasil dihapus.', 'info');
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function confirmClearAll() {
+            if (records.length === 0) { showToast('Data sudah kosong.', 'info'); return; }
+            document.getElementById('confirm-title').textContent = 'Kosongkan Data Lokal';
+            document.getElementById('confirm-message').textContent = 'Hapus seluruh data DPTb pada penyimpanan lokal perangkat ini?';
+            confirmCallback = () => {
+                records = [];
+                saveRecordsToStorage();
+                updateStatsAndBadge();
+                populateOfficerFilterDropdown();
+                renderRecapPerTPS();
+                renderRecapPerOfficer();
+                renderTable();
+                showToast('Data lokal berhasil dikosongkan.', 'info');
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        function openSettingsModal() {
+            if (currentUserRole !== 'admin') return;
+            refreshLinkInputs();
+            renderAdminOfficersEditor();
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function copyTextFallback(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('Gagal menyalin otomatis.', 'warning');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function copyTextFromInput(id, msg) {
+            const el = document.getElementById(id);
+            if (el && el.value) copyTextFallback(el.value, msg);
+        }
+
+        function copyCurrentAppLink() {
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            const link = (gasUrl && gasUrl.startsWith('http'))
+                ? `${getBaseAppUrl()}?api=${encodeURIComponent(gasUrl)}`
+                : (window.location.protocol === 'file:' ? window.location.href : getBaseAppUrl());
+            copyTextFallback(link, 'Link aplikasi berhasil disalin!');
+        }
+
+        function copyAppsScriptCode() {
+            const box = document.getElementById('gas-code-box');
+            if (box) copyTextFallback(box.value, 'Kode Google Apps Script (Code.gs) disalin!');
+        }
+
+        function shareUrlToWA(url, isCloud) {
+            if (!url) return;
+            const status = isCloud ? ' (terhubung Google Drive Pusat)' : '';
+            const msg = `*DaBa Sikades2026 - Pendataan DPTb Pilkades*\nAkses aplikasi${status}:\n${url}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function shareToWhatsApp() {
+            const gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+            const isCloud = Boolean(gasUrl && gasUrl.startsWith('http'));
+            const link = isCloud
+                ? `${getBaseAppUrl()}?api=${encodeURIComponent(gasUrl)}`
+                : (window.location.protocol === 'file:' ? window.location.href : getBaseAppUrl());
+            shareUrlToWA(link, isCloud);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-red-900 text-white border-red-700',
+                warning: 'bg-amber-900 text-white border-amber-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-red-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info: 'fa-circle-info text-blue-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} mt-0.5"></i>
+                <span class="flex-1 leading-snug">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
